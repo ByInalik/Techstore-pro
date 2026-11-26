@@ -1,9 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Campo, { claseInput } from "../components/Campo.jsx";
+import useColombia from "../hooks/useColombia.js";
 
 const URL_API = "http://localhost:3000/api/auth";
-const URL_COLOMBIA = "https://api-colombia.com/api/v1";
 
 const FORM_VACIO = {
   nombre: "",
@@ -16,13 +16,15 @@ const FORM_VACIO = {
 
 // Los mismos dominios que acepta el servidor
 const DOMINIOS_PERMITIDOS = [
-    "gmail.com", "hotmail.com", "outlook.com", "yahoo.com",
-    "icloud.com", "me.com", "mac.com", "soy.sena.edu.co"
+  "gmail.com",
+  "hotmail.com",
+  "outlook.com",
+  "yahoo.com",
+  "icloud.com",
+  "me.com",
+  "mac.com",
+  "soy.sena.edu.co",
 ];
-
-function porNombre(a, b) {
-  return a.name.localeCompare(b.name);
-}
 
 function Registro() {
   const navegar = useNavigate();
@@ -30,37 +32,7 @@ function Registro() {
   const [errores, setErrores] = useState({});
   const [estado, setEstado] = useState("inactivo");
   const [mensajeError, setMensajeError] = useState("");
-  const [departamentos, setDepartamentos] = useState([]);
-  const [municipios, setMunicipios] = useState([]);
-
-  const elegido = departamentos.find((d) => d.name === form.departamento);
-  const departamentoId = elegido ? elegido.id : null;
-
-  useEffect(() => {
-    fetch(URL_COLOMBIA + "/Department")
-      .then((res) => res.json())
-      .then((datos) => setDepartamentos(datos.sort(porNombre)))
-      .catch(() => setDepartamentos([]));
-  }, []);
-
-  useEffect(() => {
-    if (!departamentoId) {
-      setMunicipios([]);
-      return;
-    }
-    let vigente = true;
-    fetch(URL_COLOMBIA + "/Department/" + departamentoId + "/cities")
-      .then((res) => res.json())
-      .then((datos) => {
-        if (vigente) setMunicipios(datos.sort(porNombre));
-      })
-      .catch(() => {
-        if (vigente) setMunicipios([]);
-      });
-    return () => {
-      vigente = false;
-    };
-  }, [departamentoId]);
+  const { departamentos, municipios } = useColombia(form.departamento);
 
   function manejarCambio(e) {
     const { name, value } = e.target;
@@ -79,9 +51,12 @@ function Registro() {
     if (!/^\S+@\S+\.\S+$/.test(form.email)) {
       nuevos.email = "Escribe un correo válido, como nombre@correo.com";
     } else {
-      const dominio = form.email.slice(form.email.lastIndexOf('@') + 1).toLowerCase();
+      const dominio = form.email
+        .slice(form.email.lastIndexOf("@") + 1)
+        .toLowerCase();
       if (!DOMINIOS_PERMITIDOS.includes(dominio)) {
-        nuevos.email = "Usa un correo de Gmail, Hotmail, Outlook, Yahoo o iCloud";
+        nuevos.email =
+          "Usa un correo de Gmail, Hotmail, Outlook, Yahoo o iCloud";
       }
     }
     if (form.password.length < 6) {
@@ -127,7 +102,9 @@ function Registro() {
       });
     } catch (err) {
       setMensajeError(
-        err instanceof TypeError ? "No se pudo conectar al servidor" : err.message,
+        err instanceof TypeError
+          ? "No se pudo conectar al servidor"
+          : err.message
       );
       setEstado("error");
     }
@@ -159,7 +136,11 @@ function Registro() {
           />
         </Campo>
 
-        <Campo etiqueta="Correo electrónico" nombre="email" error={errores.email}>
+        <Campo
+          etiqueta="Correo electrónico"
+          nombre="email"
+          error={errores.email}
+        >
           <input
             id="email"
             name="email"
@@ -185,7 +166,11 @@ function Registro() {
           />
         </Campo>
 
-        <Campo etiqueta="Repite la contraseña" nombre="confirmar" error={errores.confirmar}>
+        <Campo
+          etiqueta="Repite la contraseña"
+          nombre="confirmar"
+          error={errores.confirmar}
+        >
           <input
             id="confirmar"
             name="confirmar"
@@ -198,7 +183,11 @@ function Registro() {
           />
         </Campo>
 
-        <Campo etiqueta="Departamento" nombre="departamento" error={errores.departamento}>
+        <Campo
+          etiqueta="Departamento"
+          nombre="departamento"
+          error={errores.departamento}
+        >
           <select
             id="departamento"
             name="departamento"
@@ -215,7 +204,11 @@ function Registro() {
           </select>
         </Campo>
 
-        <Campo etiqueta="Municipio" nombre="municipio" error={errores.municipio}>
+        <Campo
+          etiqueta="Municipio"
+          nombre="municipio"
+          error={errores.municipio}
+        >
           <select
             id="municipio"
             name="municipio"
@@ -225,7 +218,9 @@ function Registro() {
             className={claseInput(errores.municipio) + " disabled:opacity-50"}
           >
             <option value="">
-              {form.departamento ? "Selecciona un municipio" : "Primero elige un departamento"}
+              {form.departamento
+                ? "Selecciona un municipio"
+                : "Primero elige un departamento"}
             </option>
             {municipios.map((m) => (
               <option key={m.id} value={m.name}>
@@ -244,16 +239,19 @@ function Registro() {
         </button>
 
         {estado === "error" && (
-          <p role="alert" className="bg-gray-50 rounded-card p-4 text-sm font-semibold text-accent-dark">
+          <p
+            role="alert"
+            className="bg-gray-50 rounded-card p-4 text-sm font-semibold text-accent-dark"
+          >
             {mensajeError}
           </p>
         )}
       </form>
 
-      <p className="text-sm text-gray-700">
+      <p className="text-sm text-gray-600">
         ¿Ya tienes cuenta?{" "}
-        <Link to="/login" className="font-semibold underline hover:text-accent transition-colors">
-          Ingresa
+        <Link to="/login" className="text-accent font-semibold hover:underline">
+          Inicia sesión
         </Link>
       </p>
     </div>
